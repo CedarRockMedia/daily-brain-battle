@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Brain Battle</title>
+<meta name="claude:search" content="Daily Brain Battle is a mobile trivia game with ten new questions every day across history, geography, movies, music and general knowledge. Players race a 15-second timer, build a daily streak and copy a shareable score grid. Styled like a royal game-show lounge in deep navy and gold, similar to a daily quiz or Wordle-style trivia app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a royal late-night game show — confident, glamorous, quick.
+   IDEA: a gilded quiz console in a dim arcade lounge, like the reference art.
+   PICTURE: the live question card itself, gold-framed with art-deco side rails.
+   COLOUR and TYPE: deep navy field, polished gold, red/green only for verdicts; Cinzel crest, Barlow Condensed UI.
+   LAYOUT: crest on top, question card + record panel side by side; stacks on phones. */
+:root{color-scheme:dark;--bg:#081230;--navy:#0f1d4a;--navy2:#16286a;--gold:#e6b94a;--gold2:#fff0b8;--gold3:#a87a1c;--ink:#f4f1e8;--mute:#aab3d6;--ok:#4cc27a;--bad:#e5574f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.goldtext{background:linear-gradient(180deg,var(--gold2) 0%,var(--gold) 45%,var(--gold3) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.lounge{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#1b2f7a 0%,#0b1640 45%,#050b22 100%)}
+.lounge i{position:absolute;border-radius:50%;filter:blur(18px);opacity:.45}
+.lounge::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,#050b22)}
+.app{max-width:1100px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));min-height:100%;display:flex;flex-direction:column}
+.crest{text-align:center;margin:4px 0 14px}
+.crest svg{width:clamp(64px,9vw,96px);height:auto;display:block;margin:0 auto 2px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.crest h1{font:900 clamp(30px,6vw,52px)/1.02 Cinzel,serif;margin:0;letter-spacing:.02em;text-wrap:balance;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.tag{font:600 15px/1.3 "Barlow Condensed",sans-serif;color:var(--mute);margin-top:6px}
+</style>
+<div class="lounge" aria-hidden="true">
+  <i style="left:6%;top:18%;width:120px;height:80px;background:#4f6bd8"></i>
+  <i style="left:78%;top:12%;width:160px;height:90px;background:#3b5be0"></i>
+  <i style="left:84%;top:46%;width:90px;height:110px;background:#d0453f;opacity:.25"></i>
+  <i style="left:12%;top:52%;width:110px;height:70px;background:#e6b94a;opacity:.18"></i>
+  <i style="left:46%;top:6%;width:220px;height:60px;background:#6a86ff;opacity:.3"></i>
+</div>
+
+<div class="app">
+<header class="crest">
+  <svg viewBox="0 0 120 92" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e6b94a"/><stop offset="1" stop-color="#a87a1c"/></linearGradient></defs>
+    <path d="M12 30 L32 58 L46 22 L60 52 L74 22 L88 58 L108 30 L100 74 H20 Z" fill="url(#g)" stroke="#7a5512" stroke-width="1.5"/>
+    <rect x="20" y="78" width="80" height="9" rx="2" fill="url(#g)"/>
+    <circle cx="12" cy="27" r="6" fill="url(#g)"/><circle cx="108" cy="27" r="6" fill="url(#g)"/>
+    <circle cx="46" cy="18" r="5" fill="url(#g)"/><circle cx="74" cy="18" r="5" fill="url(#g)"/>
+    <circle cx="60" cy="9" r="7" fill="url(#g)"/>
+    <path d="M20 74 H100" stroke="#fff6d0" stroke-opacity=".6" stroke-width="1.5"/>
+  </svg>
+  <h1 class="goldtext">Daily Brain Battle</h1>
+  <div class="tag" id="tag">10 new questions every day</div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;flex:1;align-items:start}
+.frame{position:relative;border:2px solid var(--gold);border-radius:16px;padding:14px 14px 14px 40px;background:linear-gradient(180deg,rgba(22,40,106,.92),rgba(12,24,66,.95));box-shadow:0 0 0 5px rgba(8,18,48,.9),0 0 0 6px rgba(230,185,74,.55),0 18px 50px rgba(0,0,0,.55),inset 0 0 40px rgba(230,185,74,.08)}
+.frame::before,.frame::after{content:"";position:absolute;top:10px;bottom:10px;width:20px;border-radius:6px;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(230,185,74,.45) 6px 7px),repeating-linear-gradient(-45deg,transparent 0 6px,rgba(230,185,74,.45) 6px 7px);border:1px solid rgba(230,185,74,.5)}
+.frame::before{left:10px}.frame::after{display:none}
+.panel{border:2px solid var(--gold);border-radius:16px;padding:18px;background:linear-gradient(180deg,rgba(22,40,106,.9),rgba(12,24,66,.95));box-shadow:0 0 0 5px rgba(8,18,48,.9),0 0 0 6px rgba(230,185,74,.55),0 18px 50px rgba(0,0,0,.5)}
+.inner{border:1px solid rgba(230,185,74,.55);border-radius:10px;padding:clamp(16px,3vw,28px)}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.frame{padding-left:14px}.frame::before{display:none}}
+</style>
+
+<main class="stage">
+<section class="frame" aria-live="polite"><div class="inner" id="view"></div></section>
+
+<style>
+.panel h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px;color:var(--gold)}
+.rec{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.row.hi{background:rgba(230,185,74,.14)}
+.medal{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif;color:#2a1c00;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b94a 55%,#9c6f14)}
+.medal.s{background:radial-gradient(circle at 35% 30%,#fff,#c9ced8 55%,#7d8494)}
+.medal.b{background:radial-gradient(circle at 35% 30%,#ffd9b8,#c97f45 55%,#7d4520)}
+.medal.n{background:radial-gradient(circle at 35% 30%,#9fb0ff,#4d63c9 55%,#24337a);color:#fff}
+.row b{font:600 22px/1 "Barlow Condensed",sans-serif;margin-left:auto;color:var(--gold);white-space:nowrap}
+.row span{font:500 17px/1.2 "Barlow Condensed",sans-serif}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+.credit{text-align:center;font:500 14px "Barlow Condensed",sans-serif;color:var(--mute);margin-top:18px}
+.sound{margin-top:12px;width:100%;min-height:44px;border-radius:10px;border:1px solid rgba(230,185,74,.5);background:transparent;font:600 16px "Barlow Condensed",sans-serif;color:var(--gold)}
+@media(max-width:820px){.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.row b{font-size:20px}}
+</style>
+<aside class="panel">
+  <h2>Your record</h2>
+  <div class="rec" id="rec"></div>
+  <button class="sound" id="snd" type="button">Sound: on</button>
+  <p class="note">Scores and streaks are saved on this device only.</p>
+</aside>
+</main>
+<footer class="credit">Created by David Webb · Cedar Rock Media</footer>
+</div>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{font:700 14px/1 "Barlow Condensed",sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
+.dots{display:flex;gap:5px}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(230,185,74,.4)}
+.dots i.ok{background:var(--ok);border-color:var(--ok)}.dots i.no{background:var(--bad);border-color:var(--bad)}.dots i.cur{background:var(--gold);border-color:var(--gold2)}
+.timer{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:18px;border:1px solid rgba(230,185,74,.3)}
+.timer div{height:100%;width:100%;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2));transform-origin:left;transition:transform .1s linear}
+.timer.low div{background:linear-gradient(90deg,#9b2a24,var(--bad))}
+.q{font:600 clamp(21px,3.2vw,30px)/1.2 Barlow,sans-serif;margin:0 0 20px;text-wrap:balance;min-height:2.4em}
+.opts{display:grid;gap:12px}
+.opt{position:relative;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 18px 8px 10px;border-radius:999px;border:1.5px solid var(--gold);background:rgba(8,18,48,.55);text-align:left;font:500 clamp(18px,2.4vw,22px)/1.15 "Barlow Condensed",sans-serif;transition:background .2s,transform .1s,box-shadow .2s}
+.opt::before,.opt::after{content:"";position:absolute;top:50%;width:14px;height:1.5px;background:var(--gold)}
+.opt::before{left:-15px}.opt::after{right:-15px}
+.opt:hover:not(:disabled){background:rgba(230,185,74,.12);box-shadow:0 0 18px rgba(230,185,74,.25)}
+.opt:active:not(:disabled){transform:scale(.985)}
+.opt:disabled{cursor:default}
+.let{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gold);font:700 18px "Barlow Condensed",sans-serif}
+.verdict{margin-left:auto;font-weight:600;white-space:nowrap}
+.opt.right{background:linear-gradient(180deg,#fff0b8,#e6b94a 55%,#b8861f);color:#1b1300;border-color:var(--gold2);box-shadow:0 0 24px rgba(230,185,74,.55)}
+.opt.right .let{border-color:#1b1300;background:#0f1d4a;color:var(--gold2)}
+.opt.right .verdict{color:#16703b}
+.opt.wrong{background:rgba(229,87,79,.25);border-color:var(--bad)}
+.opt.wrong .verdict{color:#ffb3ad}
+.opt.dim{opacity:.55}
+.bar{display:flex;justify-content:center;gap:clamp(10px,3vw,26px);flex-wrap:wrap;margin-top:20px;font:600 clamp(16px,2.2vw,20px) "Barlow Condensed",sans-serif;color:var(--ink)}
+.bar em{font-style:normal;color:var(--gold)}
+@media(max-width:820px){.opt::before,.opt::after{display:none}}
+</style>
+
+<style>
+.home{text-align:center;padding:6px 0}
+.home h2,.res h2{font:700 clamp(24px,3.6vw,34px)/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.home p{color:var(--mute);margin:0 auto 18px;max-width:46ch}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+.cats span{font:600 15px "Barlow Condensed",sans-serif;padding:6px 12px;border-radius:999px;background:rgba(230,185,74,.1);border:1px solid rgba(230,185,74,.45)}
+.big{min-height:58px;padding:0 40px;border-radius:999px;border:2px solid var(--gold2);background:linear-gradient(180deg,#fff0b8,#e6b94a 55%,#b8861f);color:#1b1300;font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 6px 0 #6f4f10,0 10px 30px rgba(230,185,74,.35);transition:transform .1s,box-shadow .1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #6f4f10,0 6px 20px rgba(230,185,74,.35)}
+.ghost{min-height:48px;padding:0 24px;border-radius:999px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);font:600 19px "Barlow Condensed",sans-serif}
+.count{font:600 18px "Barlow Condensed",sans-serif;color:var(--mute);margin-top:16px}
+.count b{color:var(--gold);font-variant-numeric:tabular-nums}
+.res{text-align:center}
+.score{font:900 clamp(52px,10vw,84px)/1 Cinzel,serif;margin:6px 0 2px}
+.grid{display:inline-grid;grid-template-columns:repeat(5,34px);gap:6px;margin:16px 0}
+.grid i{height:34px;border-radius:7px;background:var(--bad)}.grid i.ok{background:linear-gradient(180deg,#fff0b8,#e6b94a)}
+.bycat{display:grid;gap:6px;max-width:380px;margin:0 auto 18px;text-align:left}
+.bycat div{display:flex;justify-content:space-between;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.04);font:500 17px "Barlow Condensed",sans-serif}
+.bycat b{color:var(--gold)}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.copied{min-height:1.5em;font:600 16px "Barlow Condensed",sans-serif;color:var(--ok);margin-top:10px}
+textarea.share{width:100%;max-width:380px;height:130px;margin-top:10px;border-radius:10px;background:#08122f;color:var(--ink);border:1px solid var(--gold);padding:10px;font:15px/1.4 Barlow,sans-serif}
+</style>
+
+<script>
+{
+/* ---------- Question bank: [question, correct, wrong, wrong, wrong] ---------- */
+const BANK={
+hist:[
+["Which ancient wonder was located in Babylon?","Hanging Gardens","Colossus of Rhodes","Lighthouse of Alexandria","Great Pyramid"],
+["In what year did the Titanic sink?","1912","1905","1918","1923"],
+["Who was the first President of the United States?","George Washington","John Adams","Thomas Jefferson","Benjamin Franklin"],
+["The Magna Carta was sealed in which year?","1215","1066","1492","1776"],
+["Which civilization built Machu Picchu?","Inca","Aztec","Maya","Olmec"],
+["Who was the first woman to fly solo across the Atlantic?","Amelia Earhart","Bessie Coleman","Harriet Quimby","Jacqueline Cochran"],
+["The Berlin Wall fell in which year?","1989","1985","1991","1979"],
+["Which U.S. president delivered the Gettysburg Address?","Abraham Lincoln","Ulysses S. Grant","Andrew Johnson","James Buchanan"],
+["What ship carried the Pilgrims to America in 1620?","Mayflower","Santa María","Endeavour","Half Moon"],
+["Who was Britain's prime minister for most of World War II?","Winston Churchill","Neville Chamberlain","Clement Attlee","Anthony Eden"],
+["Which civilization built the pyramids at Giza?","Ancient Egyptians","Romans","Persians","Sumerians"],
+["In which year did Apollo 11 land on the Moon?","1969","1965","1972","1959"],
+["Who wrote the first draft of the Declaration of Independence?","Thomas Jefferson","James Madison","John Hancock","Alexander Hamilton"],
+["The Battle of Hastings took place in which year?","1066","1215","1415","966"],
+["Which French leader was exiled to the island of Elba?","Napoleon Bonaparte","Louis XVI","Charles de Gaulle","Maximilien Robespierre"],
+["What was the capital of the Byzantine Empire?","Constantinople","Rome","Athens","Antioch"],
+["The Alamo is located in which present-day U.S. state?","Texas","New Mexico","Arizona","Oklahoma"],
+["Who was the first emperor of Rome?","Augustus","Julius Caesar","Nero","Caligula"],
+["The Boston Tea Party happened in which year?","1773","1776","1765","1781"],
+["Whose expedition was the first to sail around the globe?","Ferdinand Magellan","Christopher Columbus","Vasco da Gama","James Cook"],
+["Who was U.S. president at the time of the Louisiana Purchase?","Thomas Jefferson","James Monroe","John Adams","James Madison"],
+["In which city was President John F. Kennedy assassinated?","Dallas","Houston","Atlanta","Washington, D.C."],
+["Which queen ruled England when the Spanish Armada was defeated?","Elizabeth I","Mary I","Victoria","Anne"],
+["Who received the first U.S. patent for the telephone in 1876?","Alexander Graham Bell","Thomas Edison","Nikola Tesla","Samuel Morse"],
+["Which Roman city was buried by Mount Vesuvius in 79 AD?","Pompeii","Sparta","Carthage","Troy"],
+["In what year did World War I begin?","1914","1912","1917","1939"],
+["Who became the leading voice of the 1955 Montgomery Bus Boycott?","Martin Luther King Jr.","Malcolm X","Frederick Douglass","Booker T. Washington"],
+["Which country gave the Statue of Liberty to the United States?","France","England","Spain","Italy"],
+["Near which town did the Wright brothers make their first powered flight?","Kitty Hawk, North Carolina","Dayton, Ohio","Pittsburgh, Pennsylvania","Cape Canaveral, Florida"],
+["Most of the Great Wall of China standing today was built by which dynasty?","Ming","Han","Qin","Tang"],
+["Who led the Soviet Union during the Cuban Missile Crisis?","Nikita Khrushchev","Joseph Stalin","Leonid Brezhnev","Mikhail Gorbachev"],
+["The 19th Amendment gave U.S. women the vote in which year?","1920","1910","1928","1945"],
+["Which pharaoh's nearly intact tomb was discovered in 1922?","Tutankhamun","Ramesses II","Khufu","Cleopatra"],
+["Who was the first person to walk on the Moon?","Neil Armstrong","Buzz Aldrin","Yuri Gagarin","John Glenn"],
+["The Renaissance began in which present-day country?","Italy","France","England","Spain"],
+["Which state was the first to ratify the U.S. Constitution?","Delaware","Pennsylvania","Virginia","Massachusetts"],
+["What was the name of the first artificial satellite?","Sputnik 1","Explorer 1","Vostok 1","Telstar"],
+["Which British prime minister was nicknamed the \"Iron Lady\"?","Margaret Thatcher","Theresa May","Edward Heath","John Major"],
+["The transcontinental railroad was completed in 1869 in what is now which state?","Utah","Nevada","Wyoming","Colorado"],
+["Who was the U.S. president during most of World War II?","Franklin D. Roosevelt","Harry S. Truman","Herbert Hoover","Dwight D. Eisenhower"]],
+geo:[
+["What is the capital of Australia?","Canberra","Sydney","Melbourne","Perth"],
+["What is the longest river in South America?","Amazon","Paraná","Orinoco","São Francisco"],
+["Mount Everest sits on the border of Nepal and which country?","China","India","Bhutan","Pakistan"],
+["What is the largest ocean on Earth?","Pacific","Atlantic","Indian","Arctic"],
+["Which U.S. state has the longest coastline?","Alaska","Florida","California","Hawaii"],
+["What is the capital of Canada?","Ottawa","Toronto","Montreal","Vancouver"],
+["What is the largest hot desert in the world?","Sahara","Arabian","Gobi","Kalahari"],
+["The Great Barrier Reef lies off the coast of which country?","Australia","Indonesia","Philippines","New Zealand"],
+["Which U.S. city is nicknamed the \"Mile High City\"?","Denver","Salt Lake City","Albuquerque","Boise"],
+["What is the smallest country in the world by area?","Vatican City","Monaco","San Marino","Liechtenstein"],
+["Which river flows through Cairo?","Nile","Tigris","Euphrates","Jordan"],
+["What is the highest peak in the Rocky Mountains?","Mount Elbert","Pikes Peak","Longs Peak","Mount Whitney"],
+["What is the capital of Japan?","Tokyo","Kyoto","Osaka","Hiroshima"],
+["Which U.S. state is nicknamed the Volunteer State?","Tennessee","Kentucky","Texas","Virginia"],
+["Lake Titicaca lies on the border of Peru and which country?","Bolivia","Chile","Ecuador","Argentina"],
+["Which continent has the most countries?","Africa","Asia","Europe","South America"],
+["What is the capital of Spain?","Madrid","Barcelona","Seville","Valencia"],
+["The Strait of Gibraltar separates Spain from which country?","Morocco","Algeria","Portugal","Tunisia"],
+["Which is the largest U.S. state by area?","Alaska","Texas","California","Montana"],
+["Which country is shaped like a boot?","Italy","Greece","Portugal","Croatia"],
+["What is the tallest waterfall in the world?","Angel Falls","Niagara Falls","Victoria Falls","Iguazu Falls"],
+["Which mountain range is the traditional border between Europe and Asia?","Ural Mountains","Alps","Carpathians","Pyrenees"],
+["What is the capital of Brazil?","Brasília","Rio de Janeiro","São Paulo","Salvador"],
+["Which country is said to have the most lakes?","Canada","Russia","United States","Finland"],
+["What is the capital of Iceland?","Reykjavík","Oslo","Helsinki","Nuuk"],
+["Which African country was formerly known as Abyssinia?","Ethiopia","Eritrea","Somalia","Sudan"],
+["What is the deepest known point in the ocean?","Challenger Deep","Puerto Rico Trench","Java Trench","Tonga Trench"],
+["Mount Rushmore is in which U.S. state?","South Dakota","North Dakota","Wyoming","Montana"],
+["The Danube River empties into which sea?","Black Sea","Mediterranean Sea","Baltic Sea","Adriatic Sea"],
+["What is the capital of Egypt?","Cairo","Alexandria","Luxor","Giza"],
+["Which continent has no permanent native population?","Antarctica","Australia","Europe","South America"],
+["What is the largest country in the world by area?","Russia","Canada","China","United States"],
+["The Panama Canal links the Pacific Ocean with which ocean?","Atlantic Ocean","Indian Ocean","Arctic Ocean","Southern Ocean"],
+["What is the capital of Kentucky?","Frankfort","Louisville","Lexington","Bowling Green"],
+["Which Italian city is built on more than 100 small islands linked by canals?","Venice","Florence","Naples","Genoa"],
+["The ancient city of Petra is in which country?","Jordan","Egypt","Israel","Lebanon"],
+["Great Smoky Mountains National Park straddles Tennessee and which state?","North Carolina","Kentucky","Virginia","Georgia"],
+["What is the capital of New Zealand?","Wellington","Auckland","Christchurch","Queenstown"],
+["What is the largest island in the world?","Greenland","New Guinea","Borneo","Madagascar"],
+["Which U.S. state is made up entirely of islands?","Hawaii","Alaska","Rhode Island","Florida"]],
+mov:[
+["Which film won the very first Academy Award for Best Picture?","Wings","Sunrise","The Jazz Singer","Metropolis"],
+["Who directed \"Jaws\" (1975)?","Steven Spielberg","George Lucas","Martin Scorsese","Francis Ford Coppola"],
+["In the 1939 film \"The Wizard of Oz,\" what color are Dorothy's slippers?","Ruby red","Silver","Gold","Emerald green"],
+["Which actor played Forrest Gump?","Tom Hanks","Kevin Costner","Robin Williams","Bill Murray"],
+["\"Gone with the Wind\" is set mainly in which state?","Georgia","Virginia","South Carolina","Alabama"],
+["Who played Rocky Balboa?","Sylvester Stallone","Arnold Schwarzenegger","Robert De Niro","Al Pacino"],
+["Which 1997 film features the line \"I'm the king of the world!\"?","Titanic","Armageddon","Good Will Hunting","Air Force One"],
+["Who directed \"Psycho\" (1960)?","Alfred Hitchcock","Orson Welles","Billy Wilder","Stanley Kubrick"],
+["In \"Back to the Future,\" what car becomes the time machine?","DeLorean","Corvette","Mustang","Camaro"],
+["Which actor starred as Indiana Jones?","Harrison Ford","Tom Selleck","Kurt Russell","Mel Gibson"],
+["\"Casablanca\" starred Humphrey Bogart and which actress?","Ingrid Bergman","Lauren Bacall","Katharine Hepburn","Bette Davis"],
+["Who played Vito Corleone in \"The Godfather\" (1972)?","Marlon Brando","Al Pacino","James Caan","Robert Duvall"],
+["Which film won Best Picture at the 1995 Oscars?","Forrest Gump","Pulp Fiction","The Shawshank Redemption","Quiz Show"],
+["Which hobbit did Elijah Wood play in \"The Lord of the Rings\"?","Frodo Baggins","Samwise Gamgee","Bilbo Baggins","Peregrin Took"],
+["Who directed \"E.T. the Extra-Terrestrial\"?","Steven Spielberg","Ron Howard","John Carpenter","Robert Zemeckis"],
+["Which actress starred in \"Breakfast at Tiffany's\"?","Audrey Hepburn","Grace Kelly","Marilyn Monroe","Elizabeth Taylor"],
+["Which film features the line \"Here's looking at you, kid\"?","Casablanca","The Maltese Falcon","Citizen Kane","Key Largo"],
+["Which film earned John Wayne his only Best Actor Oscar?","True Grit","The Searchers","Stagecoach","Rio Bravo"],
+["Which 1993 film features dinosaurs cloned from ancient DNA?","Jurassic Park","The Lost World","Godzilla","King Kong"],
+["Who played the title role in \"Erin Brockovich\"?","Julia Roberts","Sandra Bullock","Meg Ryan","Michelle Pfeiffer"],
+["In which film does a TV weatherman relive the same day over and over?","Groundhog Day","Memento","Click","Big"],
+["Who played Maverick in \"Top Gun\" (1986)?","Tom Cruise","Val Kilmer","Kevin Bacon","Charlie Sheen"],
+["Which classic film introduced the song \"Over the Rainbow\"?","The Wizard of Oz","Singin' in the Rain","Mary Poppins","The Sound of Music"],
+["Who played Scarlett O'Hara in \"Gone with the Wind\"?","Vivien Leigh","Olivia de Havilland","Bette Davis","Joan Crawford"],
+["Which was the first non-English-language film to win Best Picture?","Parasite","Roma","Crouching Tiger, Hidden Dragon","Life Is Beautiful"],
+["Who directed \"Pulp Fiction\"?","Quentin Tarantino","Guy Ritchie","David Fincher","Joel Coen"],
+["In \"Rocky,\" which city does Rocky call home?","Philadelphia","Pittsburgh","Boston","New York"],
+["Who played Andy Dufresne in \"The Shawshank Redemption\"?","Tim Robbins","Morgan Freeman","Kevin Spacey","Tom Hanks"],
+["What is the name of the cowboy doll in \"Toy Story\"?","Woody","Buzz","Jessie","Bullseye"],
+["Who played the Bandit in \"Smokey and the Bandit\"?","Burt Reynolds","Clint Eastwood","Kris Kristofferson","Jerry Reed"],
+["\"May the Force be with you\" comes from which film series?","Star Wars","Star Trek","Dune","Flash Gordon"],
+["Who won Best Actress for playing June Carter in \"Walk the Line\"?","Reese Witherspoon","Charlize Theron","Hilary Swank","Nicole Kidman"],
+["Which Pixar film follows a rat who dreams of being a chef?","Ratatouille","Up","Cars","Coco"],
+["In what year was the original \"Star Wars\" released?","1977","1975","1980","1983"],
+["Who directed \"Titanic\" (1997)?","James Cameron","Ridley Scott","Michael Bay","Peter Jackson"],
+["\"Coal Miner's Daughter\" tells the story of which singer?","Loretta Lynn","Patsy Cline","Dolly Parton","Tammy Wynette"],
+["Who played the Joker in \"The Dark Knight\" (2008)?","Heath Ledger","Jack Nicholson","Joaquin Phoenix","Jared Leto"],
+["In \"Field of Dreams,\" what does Ray build in his cornfield?","A baseball field","A football field","A racetrack","A barn"],
+["Which film features the line \"You're gonna need a bigger boat\"?","Jaws","The Perfect Storm","Moby Dick","Deep Blue Sea"],
+["Who played Mary Poppins in the 1964 film?","Julie Andrews","Debbie Reynolds","Shirley Temple","Doris Day"]],
+mus:[
+["Which band was known as the \"Fab Four\"?","The Beatles","The Rolling Stones","The Who","The Monkees"],
+["Who is known as the \"King of Rock and Roll\"?","Elvis Presley","Chuck Berry","Little Richard","Jerry Lee Lewis"],
+["Who wrote the song \"I Will Always Love You\"?","Dolly Parton","Whitney Houston","Reba McEntire","Patsy Cline"],
+["How many keys are on a standard piano?","88","76","92","64"],
+["The Grand Ole Opry began as a radio broadcast in which year?","1925","1935","1945","1919"],
+["Who had the 1967 hit \"Respect\"?","Aretha Franklin","Diana Ross","Tina Turner","Etta James"],
+["Who composed the \"Moonlight Sonata\"?","Ludwig van Beethoven","Wolfgang Amadeus Mozart","Johann Sebastian Bach","Frédéric Chopin"],
+["Michael Jackson's album \"Thriller\" was released in which year?","1982","1979","1985","1987"],
+["Johnny Cash recorded a famous 1968 live album at which prison?","Folsom","Alcatraz","Leavenworth","Sing Sing"],
+["Which instrument usually has 47 strings and seven pedals?","Harp","Cello","Sitar","Piano"],
+["Who was the lead singer of Queen?","Freddie Mercury","Roger Daltrey","Mick Jagger","Robert Plant"],
+["\"Born in the U.S.A.\" was a hit for which artist?","Bruce Springsteen","John Mellencamp","Bob Seger","Tom Petty"],
+["Which city is widely called the birthplace of jazz?","New Orleans","Chicago","Memphis","Kansas City"],
+["How many strings does a standard guitar have?","6","4","5","8"],
+["Who had the 1961 hit \"Crazy,\" written by Willie Nelson?","Patsy Cline","Loretta Lynn","Kitty Wells","Brenda Lee"],
+["What was the name of Elvis Presley's Memphis home?","Graceland","Neverland","Paisley Park","Sun Studio"],
+["Which band recorded \"Hotel California\"?","Eagles","Fleetwood Mac","Lynyrd Skynyrd","The Doobie Brothers"],
+["Who composed \"The Four Seasons\"?","Antonio Vivaldi","George Frideric Handel","Joseph Haydn","Johann Sebastian Bach"],
+["Which band recorded \"Sweet Home Alabama\"?","Lynyrd Skynyrd","Alabama","The Allman Brothers Band","ZZ Top"],
+["Which Motown group sang \"My Girl\"?","The Temptations","The Four Tops","The Supremes","The Miracles"],
+["In music, what does \"forte\" mean?","Loud","Soft","Fast","Slow"],
+["Who wrote and recorded \"Imagine\" (1971)?","John Lennon","Paul McCartney","George Harrison","Bob Dylan"],
+["Which Memphis studio is called the \"Birthplace of Rock 'n' Roll\"?","Sun Studio","Stax","FAME Studios","Hitsville U.S.A."],
+["Garth Brooks released \"Friends in Low Places\" in which year?","1990","1985","1995","1999"],
+["How many musicians are in a quartet?","4","3","5","8"],
+["Which singer was known as \"The Man in Black\"?","Johnny Cash","Waylon Jennings","Merle Haggard","Hank Williams"],
+["Which band recorded \"Stairway to Heaven\"?","Led Zeppelin","Pink Floyd","Deep Purple","Black Sabbath"],
+["Which Detroit record label launched the Supremes?","Motown","Atlantic","Stax","Chess"],
+["Which Beatles album cover shows the band crossing a street?","Abbey Road","Let It Be","Revolver","Help!"],
+["Who recorded \"Like a Rolling Stone\" (1965)?","Bob Dylan","The Rolling Stones","Neil Young","Van Morrison"],
+["Which brass instrument uses a slide to change pitch?","Trombone","Trumpet","Tuba","French horn"],
+["Who wrote and recorded \"Your Cheatin' Heart\"?","Hank Williams","George Jones","Ernest Tubb","Lefty Frizzell"],
+["Who is known as the \"Godfather of Soul\"?","James Brown","Otis Redding","Sam Cooke","Marvin Gaye"],
+["Which Nashville venue is called the \"Mother Church of Country Music\"?","Ryman Auditorium","Bluebird Cafe","Tootsie's Orchid Lounge","Station Inn"],
+["The Woodstock festival took place in which year?","1969","1967","1971","1973"],
+["Who had the hit \"Purple Rain\"?","Prince","Michael Jackson","Stevie Wonder","Lionel Richie"],
+["What is the highest standard female singing voice?","Soprano","Alto","Mezzo-soprano","Contralto"],
+["Which group sang \"Good Vibrations\"?","The Beach Boys","The Byrds","The Mamas & the Papas","The Monkees"],
+["Who composed the opera \"The Magic Flute\"?","Wolfgang Amadeus Mozart","Giuseppe Verdi","Giacomo Puccini","Richard Wagner"],
+["Which country singer was nicknamed \"The Possum\"?","George Jones","Conway Twitty","Charley Pride","Merle Haggard"]],
+gen:[
+["How many continents are there?","7","5","6","8"],
+["What is the chemical symbol for gold?","Au","Ag","Gd","Go"],
+["How many sides does a hexagon have?","6","5","7","8"],
+["Which planet is known as the Red Planet?","Mars","Jupiter","Venus","Mercury"],
+["What is the largest mammal on Earth?","Blue whale","African elephant","Giraffe","Sperm whale"],
+["How many minutes are in a day?","1,440","1,200","1,640","2,400"],
+["What is the hardest natural substance?","Diamond","Quartz","Granite","Topaz"],
+["Which gas do plants absorb from the air?","Carbon dioxide","Oxygen","Nitrogen","Hydrogen"],
+["How many players does a baseball team have on the field on defense?","9","10","11","8"],
+["At what temperature does water freeze in Fahrenheit?","32°F","0°F","212°F","40°F"],
+["What is the largest planet in our solar system?","Jupiter","Saturn","Neptune","Uranus"],
+["How many bones are in the adult human body?","206","186","226","256"],
+["What is the main ingredient in guacamole?","Avocado","Tomato","Lime","Green pepper"],
+["In which sport do you score a touchdown?","American football","Baseball","Hockey","Basketball"],
+["Who painted the Mona Lisa?","Leonardo da Vinci","Michelangelo","Raphael","Rembrandt"],
+["How many cards are in a standard deck, without jokers?","52","48","54","56"],
+["What is the square root of 144?","12","11","14","16"],
+["Which organ pumps blood through the body?","Heart","Liver","Lungs","Kidneys"],
+["How many stripes are on the U.S. flag?","13","50","12","15"],
+["What is H₂O better known as?","Water","Table salt","Hydrogen peroxide","Ammonia"],
+["Which animal is called the \"King of the Jungle\"?","Lion","Tiger","Elephant","Gorilla"],
+["How many hours are in a week?","168","144","172","186"],
+["What color do you get by mixing blue and yellow?","Green","Purple","Orange","Brown"],
+["What is the closest star to Earth?","The Sun","Proxima Centauri","Sirius","Polaris"],
+["What is the currency of the United Kingdom?","Pound sterling","Euro","Dollar","Franc"],
+["How many legs does a spider have?","8","6","10","12"],
+["At sea level, water boils at what temperature in Celsius?","100°C","90°C","212°C","120°C"],
+["Who wrote \"Romeo and Juliet\"?","William Shakespeare","Charles Dickens","Jane Austen","Mark Twain"],
+["What is the tallest animal in the world?","Giraffe","African elephant","Ostrich","Moose"],
+["In which game do you say \"checkmate\"?","Chess","Checkers","Backgammon","Poker"],
+["How many holes are in a standard round of golf?","18","9","12","21"],
+["What is the largest organ of the human body?","Skin","Liver","Brain","Lungs"],
+["Sunlight helps your body make which vitamin?","Vitamin D","Vitamin C","Vitamin A","Vitamin B12"],
+["Which bird is the national emblem of the United States?","Bald eagle","Wild turkey","Golden eagle","Red-tailed hawk"],
+["How many years are in a century?","100","10","1,000","50"],
+["What is the smallest prime number?","2","1","3","0"],
+["Who wrote \"The Adventures of Tom Sawyer\"?","Mark Twain","Herman Melville","Edgar Allan Poe","Nathaniel Hawthorne"],
+["Which metal is liquid at room temperature?","Mercury","Lead","Aluminum","Tin"],
+["In American football, how many points is a touchdown worth?","6","7","3","5"],
+["What does a thermometer measure?","Temperature","Air pressure","Humidity","Wind speed"]]
+};
+const CATS=[{k:"hist",n:"History"},{k:"geo",n:"Geography"},{k:"mov",n:"Movies"},{k:"mus",n:"Music"},{k:"gen",n:"General Knowledge"}];
+const SECS=15, PER=CATS.length*2, LAUNCH=new Date(2026,11,8);
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const todayNum=()=>{const n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-LAUNCH)/864e5)};
+const PERMS={};CATS.forEach((c,i)=>PERMS[c.k]=shuffle([...BANK[c.k].keys()],rng(7919*(i+1))));
+const mod=(a,n)=>((a%n)+n)%n;
+function dayQuestions(d){
+  const out=[];
+  for(let r=0;r<2;r++)for(const c of CATS){
+    const list=BANK[c.k], item=list[PERMS[c.k][mod(2*d+r,list.length)]];
+    const opts=shuffle(item.slice(1),rng(d*131+out.length*17+3));
+    out.push({cat:c.n,q:item[0],opts,ans:opts.indexOf(item[1])});
+  }
+  return out;
+}
+
+/* ---------- storage ---------- */
+const KEY="dbb-v1";
+let S={streak:0,best:0,last:null,played:0,hist:{},prog:null,sound:true};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const liveStreak=()=>{const d=todayNum();return(S.last===d||S.last===d-1)?S.streak:0};
+
+/* ---------- sound ---------- */
+let ac=null;
+function beep(ok){
+  if(!S.sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const notes=ok?[660,880,1320]:[220,160];
+    notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?"triangle":"sawtooth";o.frequency.value=f;
+      const t=ac.currentTime+i*.09;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(ok?.18:.08,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)});
+  }catch(e){}
+}
+
+/* ---------- record panel ---------- */
+function renderRec(){
+  const d=todayNum(),t=S.hist[d];
+  const rows=[["1","",`Today`,t?t.score.toLocaleString():"—",true],["2","s","Best score",S.best?S.best.toLocaleString():"—"],["3","b","Daily streak",`${liveStreak()} ${liveStreak()===1?"day":"days"}`],["#","n","Battles played",String(S.played)]];
+  $("#rec").innerHTML=rows.map(r=>`<div class="row${r[4]?" hi":""}"><span class="medal ${r[1]}">${r[0]}</span><span>${r[2]}</span><b>${esc(r[3])}</b></div>`).join("");
+  $("#snd").textContent="Sound: "+(S.sound?"on":"off");
+}
+
+/* ---------- countdown ---------- */
+let cdT=null;
+function countdown(){
+  clearInterval(cdT);
+  const tick=()=>{const el=$("#cd");if(!el){clearInterval(cdT);return}
+    const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1000));
+    if(s===0){home();return}
+    el.textContent=[s/3600|0,(s%3600)/60|0,s%60].map(v=>String(v).padStart(2,"0")).join(":")};
+  tick();cdT=setInterval(tick,1000);
+}
+
+/* ---------- screens ---------- */
+const V=()=>$("#view");
+function home(){
+  const d=todayNum();renderRec();$("#tag").textContent=`Battle #${d+1} · 10 new questions every day`;
+  if(S.hist[d])return results(true);
+  const resume=S.prog&&S.prog.day===d;
+  V().innerHTML=`<div class="home">
+    <h2>Today's battle is ready</h2>
+    <p>Ten questions, fifteen seconds each. Faster correct answers earn more points, up to 250 per question. One battle per day — come back tomorrow to keep your streak alive.</p>
+    <div class="cats">${CATS.map(c=>`<span>${c.n}</span>`).join("")}</div>
+    <button class="big" id="go" type="button">${resume?`Resume · question ${S.prog.i+1}`:"Play today's battle"}</button>
+    ${liveStreak()?`<div class="count">Current streak: <b>${liveStreak()}</b> ${liveStreak()===1?"day":"days"}</div>`:""}
+  </div>`;
+  $("#go").onclick=()=>start(resume);
+}
+
+let G=null,tm=null;
+function start(resume){
+  const d=todayNum();
+  if(!resume)S.prog={day:d,i:0,score:0,marks:[],run:0};
+  G={qs:dayQuestions(d),...S.prog};save();ask();
+}
+function ask(){
+  const q=G.qs[G.i];
+  V().innerHTML=`<div class="top"><span class="pill">${esc(q.cat)}</span><div class="dots">${G.qs.map((_,i)=>`<i class="${i<G.i?(G.marks[i]?"ok":"no"):i===G.i?"cur":""}"></i>`).join("")}</div><span class="pill">Q ${G.i+1} / ${PER}</span></div>
+  <div class="timer" id="tb"><div></div></div>
+  <h2 class="q">${esc(q.q)}</h2>
+  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}"><span class="let">${"ABCD"[i]}</span><span>${esc(o)}</span><span class="verdict"></span></button>`).join("")}</div>
+  <div class="bar"><span>Score: <em>${G.score.toLocaleString()}</em></span><span>Streak: <em>${G.run}</em></span><span>Time: <em id="tl">${SECS}</em>s</span></div>`;
+  V().querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+  const t0=performance.now(),bar=$("#tb div"),tb=$("#tb"),tl=$("#tl");
+  clearInterval(tm);
+  tm=setInterval(()=>{const left=Math.max(0,SECS-(performance.now()-t0)/1000);
+    bar.style.transform=`scaleX(${left/SECS})`;tl.textContent=Math.ceil(left);tb.classList.toggle("low",left<5);
+    G.left=left;if(left<=0)pick(-1)},100);
+  G.left=SECS;
+}
+function pick(i){
+  if(G.locked)return;G.locked=true;clearInterval(tm);
+  const q=G.qs[G.i],ok=i===q.ans,btns=V().querySelectorAll(".opt");
+  btns.forEach((b,j)=>{b.disabled=true;
+    if(j===q.ans){b.classList.add("right");b.querySelector(".verdict").textContent="Correct"}
+    else if(j===i){b.classList.add("wrong");b.querySelector(".verdict").textContent="Wrong"}
+    else b.classList.add("dim")});
+  if(i===-1)$("#tl").textContent="0";
+  const pts=ok?100+Math.round(G.left*10):0;
+  G.score+=pts;G.run=ok?G.run+1:0;G.marks.push(ok);beep(ok);
+  V().querySelector(".bar span em").textContent=G.score.toLocaleString();
+  V().querySelectorAll(".bar span em")[1].textContent=G.run;
+  G.i++;S.prog={day:G.day,i:G.i,score:G.score,marks:G.marks,run:G.run};save();
+  setTimeout(()=>{G.locked=false;G.i<PER?ask():finish()},ok?1100:1700);
+}
+function finish(){
+  const d=G.day,correct=G.marks.filter(Boolean).length;
+  S.streak=(S.last===d-1)?S.streak+1:(S.last===d?S.streak:1);
+  S.last=d;S.played++;S.best=Math.max(S.best,G.score);
+  const by={};G.qs.forEach((q,i)=>{by[q.cat]=(by[q.cat]||0)+(G.marks[i]?1:0)});
+  S.hist[d]={score:G.score,correct,marks:G.marks,by};S.prog=null;save();renderRec();results(false);
+}
+function shareText(d,h){
+  const g=h.marks.map(m=>m?"🟨":"🟥");
+  return `Daily Brain Battle #${d+1} 👑\n${h.correct}/10 · ${h.score.toLocaleString()} pts · 🔥 ${liveStreak()}-day streak\n${g.slice(0,5).join("")}\n${g.slice(5).join("")}`;
+}
+function results(back){
+  const d=todayNum(),h=S.hist[d];
+  const line=h.correct===10?"Flawless. Long live the king.":h.correct>=8?"A royal performance.":h.correct>=5?"Solid battle. Back tomorrow.":"Tough round — tomorrow's a new battle.";
+  V().innerHTML=`<div class="res">
+    <h2>${back?"Today's battle is complete":esc(line)}</h2>
+    <div class="score goldtext">${h.score.toLocaleString()}</div>
+    <div class="count" style="margin-top:0">${h.correct} of 10 correct · streak <b>${liveStreak()}</b></div>
+    <div class="grid">${h.marks.map(m=>`<i class="${m?"ok":""}"></i>`).join("")}</div>
+    ${h.by?`<div class="bycat">${CATS.map(c=>`<div><span>${c.n}</span><b>${h.by[c.n]||0} / 2</b></div>`).join("")}</div>`:""}
+    <div class="acts"><button class="big" id="sh" type="button">Share score</button></div>
+    <div class="copied" id="cp"></div>
+    <div class="count">Next battle in <b id="cd">--:--:--</b></div>
+  </div>`;
+  $("#sh").onclick=async()=>{
+    const txt=shareText(d,h);
+    try{await navigator.clipboard.writeText(txt);$("#cp").textContent="Copied — paste it into a text or post."}
+    catch(e){$("#cp").innerHTML=`Copy your score below:<br><textarea class="share" readonly>${esc(txt)}</textarea>`;const ta=$("textarea.share");ta&&ta.select()}
+  };
+  countdown();
+}
+$("#snd").onclick=()=>{S.sound=!S.sound;save();renderRec()};
+home();
+}
+</script>
+</body>
+</html>
